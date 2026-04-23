@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Drone Management</title>
+</head>
+<body>
+    <h2>Drone Fleet Status</h2>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Model</th>
+                <th>Status</th>
+                <th>Battery %</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="drone : ${drones}">
+                <td th:text="${drone.id}"></td>
+                <td th:text="${drone.model}"></td>
+                <td th:text="${drone.status}"></td>
+                <td th:text="${drone.batteryLevel}"></td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>

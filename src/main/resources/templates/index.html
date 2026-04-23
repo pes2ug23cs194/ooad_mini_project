@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Drone Fleet Management</title>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark">
+    <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1" th:text="${fleetName}">Sentinel V2X Fleet Command</span>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addModal">+ Register Drone</button>
+    </div>
+</nav>
+
+<div class="container mt-3">
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong th:text="${success}"></strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong th:text="${error}"></strong>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+</div>
+
+<div class="container mt-4">
+    <div class="card shadow">
+    <div class="card-header bg-dark text-white fw-bold">
+        📦 Live Fleet Inventory
+    </div>
+    <div class="card-body">
+        <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Model</th>
+                        <th>Battery Health</th>
+                        <th>Status</th>
+                        <th>Location</th>
+                        <th>Current Mission</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="drone : ${drones}">
+                        <td class="fw-bold" th:text="${drone.id}"></td>
+                        <td th:text="${drone.model}"></td>
+                        <td>
+                            <div class="progress" style="height: 15px;">
+                                <div class="progress-bar" 
+                                     th:classappend="${drone.batteryLevel < 25} ? 'bg-danger' : 'bg-success'"
+                                     th:style="'width:' + ${drone.batteryLevel} + '%'" 
+                                     th:text="${drone.batteryLevel} + '%'"></div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge" 
+                                  th:classappend="${drone.status == 'Available'} ? 'bg-success' : (${drone.status == 'In Mission'} ? 'bg-primary' : 'bg-danger')" 
+                                  th:text="${drone.status}"></span>
+                        </td>
+                        <td th:text="${drone.location}"></td>
+                        <td th:text="${drone.currentMission}"></td>
+                        
+                        <td>
+                            <button th:if="${drone.status == 'Available' and drone.batteryLevel >= 25}" 
+                                    class="btn btn-sm btn-primary" data-bs-toggle="modal" 
+                                    th:attr="data-bs-target='#assignModal'+${drone.id}">Deploy</button>
+                            
+                            <form th:if="${drone.status == 'In Mission'}" th:action="@{/complete}" method="post" style="display:inline;">
+                                <input type="hidden" name="id" th:value="${drone.id}">
+                                <button type="submit" class="btn btn-sm btn-success">Complete Task</button>
+                            </form>
+
+                            <button class="btn btn-sm btn-secondary" data-bs-toggle="modal" th:attr="data-bs-target='#statusModal'+${drone.id}">Update</button>
+                            <a th:href="@{'/delete/' + ${drone.id}}" class="btn btn-sm btn-outline-danger">Retire</a>
+                            <button class="btn btn-sm btn-warning fw-bold" data-bs-toggle="modal" th:attr="data-bs-target='#batteryModal'+${drone.id}">🔋 Recharge</button>
+                            <div class="modal fade" th:id="'batteryModal'+${drone.id}">
+    <div class="modal-dialog">
+        <form th:action="@{/battery}" method="post" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Recharge Drone: <span th:text="${drone.id}"></span></h5>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" th:value="${drone.id}">
+                <label class="form-label">Set New Battery Level (%)</label>
+                <input type="number" name="batteryLevel" class="form-control" value="100" max="100" min="0" step="0.1" required>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-warning fw-bold">Confirm Recharge</button>
+            </div>
+        </form>
+    </div>
+</div>
+                            <div class="modal fade" th:id="'assignModal'+${drone.id}">
+                                <div class="modal-dialog">
+                                    <form th:action="@{/assign}" method="post" class="modal-content">
+                                        <div class="modal-header"><h5 class="modal-title">Assign Mission to <span th:text="${drone.id}"></span></h5></div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="id" th:value="${drone.id}">
+                                            <select name="missionType" class="form-select">
+                                                <option value="Surveillance">Area Surveillance</option>
+                                                <option value="Delivery">Cargo Delivery</option>
+                                            </select>
+                                        </div>
+                                        <div class="modal-footer"><button type="submit" class="btn btn-primary">Execute</button></div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div class="modal fade" th:id="'statusModal'+${drone.id}">
+                                <div class="modal-dialog">
+                                    <form th:action="@{/status}" method="post" class="modal-content">
+                                        <div class="modal-header"><h5 class="modal-title">Update Status for <span th:text="${drone.id}"></span></h5></div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="id" th:value="${drone.id}">
+                                            <select name="status" class="form-select">
+                                                <option value="Available">Available</option>
+                                                <option value="Unavailable">Unavailable (Maintenance)</option>
+                                            </select>
+                                        </div>
+                                        <div class="modal-footer"><button type="submit" class="btn btn-primary">Save Changes</button></div>
+                                    </form>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addModal">
+    <div class="modal-dialog">
+        <form th:action="@{/add}" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Register New Drone</h5></div>
+            <div class="modal-body">
+                <input type="text" name="id" class="form-control mb-2" placeholder="Drone ID (e.g. UAV-01)" required>
+                <select name="model" class="form-select mb-2">
+                    <option value="DJI Phantom">DJI Phantom</option>
+                    <option value="AeroVironment Puma">AeroVironment Puma</option>
+                </select>
+                <input type="number" name="battery" class="form-control" placeholder="Initial Battery (1-100)" max="100" min="1" required>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-success">Register</button></div>
+        </form>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Run this function every 3 seconds (3000 milliseconds)
+    setInterval(function() {
+        // Bootstrap adds the class 'modal-open' to the body when a popup is active.
+        // We check if that class exists.
+        let isPopupOpen = document.body.classList.contains('modal-open');
+        
+        // If NO popup is open, it is safe to refresh the data!
+        if (!isPopupOpen) {
+            window.location.reload();
+        }
+    }, 3000);
+</script>
+</body>
+</html>
